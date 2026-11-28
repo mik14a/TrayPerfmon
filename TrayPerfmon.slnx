@@ -1,0 +1,25 @@
+<Solution>
+  <Folder Name="/Plugins/">
+    <Project Path="Plugins/TrayPerfmon.Plugin.CpuGraph/TrayPerfmon.Plugin.CpuGraph.csproj" />
+    <Project Path="Plugins/TrayPerfmon.Plugin.CpuGrid/TrayPerfmon.Plugin.CpuGrid.csproj" />
+    <Project Path="Plugins/TrayPerfmon.Plugin.DiskQueueMonitor/TrayPerfmon.Plugin.DiskQueueMonitor.csproj" />
+    <Project Path="Plugins/TrayPerfmon.Plugin.GpuMemory/TrayPerfmon.Plugin.GpuMemory.csproj" />
+    <Project Path="Plugins/TrayPerfmon.Plugin.GpuUsage/TrayPerfmon.Plugin.GpuUsage.csproj" />
+    <Project Path="Plugins/TrayPerfmon.Plugin.MemoryMeter/TrayPerfmon.Plugin.MemoryMeter.csproj" />
+    <Project Path="Plugins/TrayPerfmon.Plugin.SampleCs/TrayPerfmon.Plugin.SampleCs.csproj" />
+  </Folder>
+  <Project Path="TrayPerfmon.Installer/TrayPerfmon.Installer.wixproj" Id="f3b48ecb-c88a-4872-a7c4-714749608e14">
+    <BuildDependency Project="Plugins/TrayPerfmon.Plugin.CpuGraph/TrayPerfmon.Plugin.CpuGraph.csproj" />
+    <BuildDependency Project="Plugins/TrayPerfmon.Plugin.CpuGrid/TrayPerfmon.Plugin.CpuGrid.csproj" />
+    <BuildDependency Project="Plugins/TrayPerfmon.Plugin.DiskQueueMonitor/TrayPerfmon.Plugin.DiskQueueMonitor.csproj" />
+    <BuildDependency Project="Plugins/TrayPerfmon.Plugin.GpuMemory/TrayPerfmon.Plugin.GpuMemory.csproj" />
+    <BuildDependency Project="Plugins/TrayPerfmon.Plugin.GpuUsage/TrayPerfmon.Plugin.GpuUsage.csproj" />
+    <BuildDependency Project="Plugins/TrayPerfmon.Plugin.MemoryMeter/TrayPerfmon.Plugin.MemoryMeter.csproj" />
+    <BuildDependency Project="TrayPerfmon.Plugin/TrayPerfmon.Plugin.csproj" />
+    <BuildDependency Project="TrayPerfmon/TrayPerfmon.csproj" />
+    <Platform Project="x64" />
+    <Build Project="true" />
+  </Project>
+  <Project Path="TrayPerfmon.Plugin/TrayPerfmon.Plugin.csproj" />
+  <Project Path="TrayPerfmon/TrayPerfmon.csproj" />
+</Solution>
