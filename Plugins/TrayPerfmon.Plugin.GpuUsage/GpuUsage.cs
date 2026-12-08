@@ -28,12 +28,19 @@ namespace TrayPerfmon.Plugin.GpuUsage
 
         const int FramesPerSecond = 15;
         const int RefreshInstanceMs = 1000;
-        const float EmaAlpha = 0.3f; // EMA weight on the new sample (higher = snappier).
+        // Underdamped spring → needle overshoots the target then settles.
+        // Analytic step (not explicit Euler) — ω≈22 blew up at 15 fps and NaN'd the needle.
+        const float NeedleOmega = 10f;
+        const float NeedleZeta = 0.48f;
+        const float NeedleOvershootPad = 12f; // allow past 0/100 so bounce reads; draw still clamps to arc
+        // Bottom gap (degrees); usable sweep is the rest of the circle.
+        const float GapDegrees = 45f;
+        const float SweepDegrees = 360f - GapDegrees;
+        const float StartAngle = 90f + GapDegrees / 2f; // left edge of the gap
         const string EngTypeMarker = "_engtype_";
 
         public GpuUsage()
             : base(1000 / FramesPerSecond) {
-            _history = new Queue<float>();
         }
 
         protected override void ApplySettings() {
@@ -64,17 +71,19 @@ namespace TrayPerfmon.Plugin.GpuUsage
             foreach (var range in _range) {
                 range.Value.Dispose();
             }
+            _fill?.Dispose();
             var converter = new ColorConverter();
             _range = [
                 new(50, new SolidBrush((Color)converter.ConvertFrom(Low))),
                 new(75, new SolidBrush((Color)converter.ConvertFrom(Middle))),
                 new(100, new SolidBrush((Color)converter.ConvertFrom(High)))
             ];
-            _fill = (Color)converter.ConvertFrom(Fill);
+            _fill = new SolidBrush((Color)converter.ConvertFrom(Fill));
         }
 
         protected override void Clear(Graphics graphics) {
-            graphics.Clear(_fill);
+            // Corners stay fully transparent; disc paints its own body (same as MemoryMeter).
+            graphics.Clear(Color.Transparent);
         }
 
         protected override void Draw(Graphics graphics) {
@@ -97,20 +106,69 @@ namespace TrayPerfmon.Plugin.GpuUsage
 
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
             var size = IconSize;
-            var sample = Math.Clamp(sum, 0f, 100f);
-            Percent = EmaAlpha * sample + (1f - EmaAlpha) * Percent;
-            _history.Enqueue(Percent);
-            while (size < _history.Count) {
-                _history.Dequeue();
+            Percent = Math.Clamp(sum, 0f, 100f);
+            StepNeedle(Percent, 1f / FramesPerSecond);
+
+            var display = Math.Clamp(_needle, 0f, 100f);
+            var bounds = new RectangleF(0, 0, size - 1, size - 1);
+            var cx = bounds.X + bounds.Width / 2f;
+            var cy = bounds.Y + bounds.Height / 2f;
+            var radius = Math.Min(bounds.Width, bounds.Height) / 2f;
+
+            // SourceCopy punches a clean circular alpha plate; then SourceOver draws the needle on it.
+            graphics.CompositingMode = CompositingMode.SourceCopy;
+            graphics.FillEllipse(_fill, bounds);
+            graphics.CompositingMode = CompositingMode.SourceOver;
+
+            using (var trackPen = new Pen(Color.FromArgb(64, 255, 255, 255), 1.25f)) {
+                graphics.DrawArc(trackPen, bounds, StartAngle, SweepDegrees);
             }
-            var x = 0;
-            foreach (var framePercent in _history) {
-                var height = size * framePercent / 100f;
-                var y = size - height;
-                var brush = _range.First(range => framePercent <= range.Key).Value;
-                graphics.FillRectangle(brush, x, y, 1, height);
-                ++x;
+
+            var brush = BrushFor(display);
+            var angleDeg = StartAngle + SweepDegrees * (display / 100f);
+            var angleRad = angleDeg * MathF.PI / 180f;
+            var tipX = cx + radius * 0.88f * MathF.Cos(angleRad);
+            var tipY = cy + radius * 0.88f * MathF.Sin(angleRad);
+            using (var needlePen = new Pen(brush.Color, 1.5f) {
+                StartCap = LineCap.Round,
+                EndCap = LineCap.Round
+            }) {
+                graphics.DrawLine(needlePen, cx, cy, tipX, tipY);
             }
+            var hub = 1.4f;
+            graphics.FillEllipse(brush, cx - hub, cy - hub, hub * 2f, hub * 2f);
+        }
+
+        void StepNeedle(float target, float dt) {
+            // Closed-form underdamped step toward a held target — stable at tray tick rates.
+            // x = target + e^(-ζωt) (δ cos ωd t + ((v0+ζωδ)/ωd) sin ωd t)
+            var omega = NeedleOmega;
+            var zeta = NeedleZeta;
+            var wd = omega * MathF.Sqrt(MathF.Max(1e-6f, 1f - zeta * zeta));
+            var delta = _needle - target;
+            var exp = MathF.Exp(-zeta * omega * dt);
+            var cos = MathF.Cos(wd * dt);
+            var sin = MathF.Sin(wd * dt);
+            var coeff = (_needleVelocity + zeta * omega * delta) / wd;
+            _needle = target + exp * (delta * cos + coeff * sin);
+            _needleVelocity = exp * (
+                -zeta * omega * (delta * cos + coeff * sin)
+                + (-delta * wd * sin + coeff * wd * cos));
+
+            if (!float.IsFinite(_needle) || !float.IsFinite(_needleVelocity)) {
+                _needle = target;
+                _needleVelocity = 0f;
+            }
+            _needle = Math.Clamp(_needle, -NeedleOvershootPad, 100f + NeedleOvershootPad);
+        }
+
+        SolidBrush BrushFor(float value) {
+            foreach (var range in _range) {
+                if (value <= range.Key) {
+                    return (SolidBrush)range.Value;
+                }
+            }
+            return (SolidBrush)_range[^1].Value;
         }
 
         protected override void Dispose(bool disposing) {
@@ -119,6 +177,7 @@ namespace TrayPerfmon.Plugin.GpuUsage
                 foreach (var range in _range) {
                     range.Value.Dispose();
                 }
+                _fill?.Dispose();
             }
             base.Dispose(disposing);
         }
@@ -170,10 +229,11 @@ namespace TrayPerfmon.Plugin.GpuUsage
         }
 
         readonly Dictionary<string, PerformanceCounter> _counters = new(StringComparer.Ordinal);
-        readonly Queue<float> _history;
 
         DateTime _lastRefresh;
         KeyValuePair<int, Brush>[] _range = [];
-        Color _fill;
+        Brush _fill;
+        float _needle;
+        float _needleVelocity;
     }
 }
