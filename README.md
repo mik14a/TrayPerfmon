@@ -36,6 +36,13 @@ Windowsのシステムパフォーマンスをタスクトレイアイコンで�
   - 左クリックで監視対象 GPU を選択（設定は perf counter 用 `InstanceName` を保存）
   - 右クリックで使用率・使用量を通知表示
 
+- **NetworkGraph**: ネットワーク送受信レートを表示
+  - `Network Interface` の Bytes Received/sec / Bytes Sent/sec を監視
+  - 受信（上側）/ 送信（下側）を折れ線グラフで表示（自動スケール）
+  - 平均レートに応じて色が変化（緑→黄→赤）
+  - 左クリックで監視対象のネットワークインターフェイスを選択
+  - 右クリックで現在の受信/送信レート（B/s）を通知表示
+
 - **GpuUsage**: GPU エンジン使用率を表示
   - `GPU Engine` の Utilization Percentage を監視
   - 左クリックで GPU とエンジン種別（3D / Copy / Encode 等、Task Manager 相当）を選択

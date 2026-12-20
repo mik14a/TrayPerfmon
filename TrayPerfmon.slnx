@@ -6,6 +6,7 @@
     <Project Path="Plugins/TrayPerfmon.Plugin.GpuMemory/TrayPerfmon.Plugin.GpuMemory.csproj" />
     <Project Path="Plugins/TrayPerfmon.Plugin.GpuUsage/TrayPerfmon.Plugin.GpuUsage.csproj" />
     <Project Path="Plugins/TrayPerfmon.Plugin.MemoryMeter/TrayPerfmon.Plugin.MemoryMeter.csproj" />
+    <Project Path="Plugins/TrayPerfmon.Plugin.NetworkGraph/TrayPerfmon.Plugin.NetworkGraph.csproj" />
     <Project Path="Plugins/TrayPerfmon.Plugin.SampleCs/TrayPerfmon.Plugin.SampleCs.csproj" />
   </Folder>
   <Project Path="TrayPerfmon.Installer/TrayPerfmon.Installer.wixproj" Id="f3b48ecb-c88a-4872-a7c4-714749608e14">
