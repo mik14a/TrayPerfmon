@@ -14,8 +14,11 @@ namespace TrayPerfmon.Plugin.NetworkGraph
         public string InstanceName { get; set; }
         // Dark-editor palette (Dracula accents — higher contrast than One Dark).
         public string Low { get; set; } = "#50fa7b";
-        public string Middle { get; set; } = "#f1fa8c";
-        public string High { get; set; } = "#ff5555";
+        public string Middle { get; set; } = "#8be9fd";
+        public string High { get; set; } = "#fa50cf";
+        public string SendLow { get; set; } = "#ffb86c";
+        public string SendMiddle { get; set; } = "#f1fa8c";
+        public string SendHigh { get; set; } = "#6cb3ff";
         public string Fill { get; set; } = "#08000000";
 
         protected override string BalloonTipText {
@@ -51,18 +54,33 @@ namespace TrayPerfmon.Plugin.NetworkGraph
                 new PerformanceCounter("Network Interface", "Bytes Sent/sec", instance, true),
             ];
             _bandwidth = new PerformanceCounter("Network Interface", "Current Bandwidth", instance, true);
-            foreach (var brush in _heat) {
-                brush.Dispose();
+            foreach (var series in _heat) {
+                foreach (var brush in series) {
+                    brush.Dispose();
+                }
             }
-            _track?.Dispose();
+            foreach (var track in _track) {
+                track.Dispose();
+            }
             var converter = new ColorConverter();
-            var low = (Color)converter.ConvertFrom(Low);
+            var receiveLow = (Color)converter.ConvertFrom(Low);
+            var sendLow = (Color)converter.ConvertFrom(SendLow);
             _heat = [
-                new SolidBrush(low),
-                new SolidBrush((Color)converter.ConvertFrom(Middle)),
-                new SolidBrush((Color)converter.ConvertFrom(High))
+                [
+                    new SolidBrush(receiveLow),
+                    new SolidBrush((Color)converter.ConvertFrom(Middle)),
+                    new SolidBrush((Color)converter.ConvertFrom(High))
+                ],
+                [
+                    new SolidBrush(sendLow),
+                    new SolidBrush((Color)converter.ConvertFrom(SendMiddle)),
+                    new SolidBrush((Color)converter.ConvertFrom(SendHigh))
+                ]
             ];
-            _track = new SolidBrush(Color.FromArgb(low.A, low.R * 3 / 10, low.G * 3 / 10, low.B * 3 / 10));
+            _track = [
+                new SolidBrush(Color.FromArgb(receiveLow.A, receiveLow.R * 3 / 10, receiveLow.G * 3 / 10, receiveLow.B * 3 / 10)),
+                new SolidBrush(Color.FromArgb(sendLow.A, sendLow.R * 3 / 10, sendLow.G * 3 / 10, sendLow.B * 3 / 10))
+            ];
             _fill = (Color)converter.ConvertFrom(Fill);
             _seeded = false;
         }
@@ -89,13 +107,13 @@ namespace TrayPerfmon.Plugin.NetworkGraph
             _sendMeter = _seeded ? _sendMeter + Alpha * (sendLevel - _sendMeter) : sendLevel;
             _seeded = true;
 
-            DrawMeter(0, _receiveMeter, rowHeight);
-            DrawMeter(rowHeight + gap, _sendMeter, size - (rowHeight + gap));
+            DrawMeter(0, _receiveMeter, rowHeight, 0);
+            DrawMeter(rowHeight + gap, _sendMeter, size - (rowHeight + gap), 1);
 
-            void DrawMeter(int y, float level, int height) {
+            void DrawMeter(int y, float level, int height, int series) {
                 var lit = (int)Math.Round(level * size);
-                var brush = level <= 0.5f ? _heat[0] : level <= 0.75f ? _heat[1] : _heat[2];
-                graphics.FillRectangle(_track, 0, y, size, height);
+                var brush = level <= 0.5f ? _heat[series][0] : level <= 0.75f ? _heat[series][1] : _heat[series][2];
+                graphics.FillRectangle(_track[series], 0, y, size, height);
                 if (0 < lit) {
                     graphics.FillRectangle(brush, 0, y, lit, height);
                 }
@@ -117,10 +135,14 @@ namespace TrayPerfmon.Plugin.NetworkGraph
                     counter.Dispose();
                 }
                 _bandwidth?.Dispose();
-                foreach (var brush in _heat) {
-                    brush.Dispose();
+                foreach (var series in _heat) {
+                    foreach (var brush in series) {
+                        brush.Dispose();
+                    }
                 }
-                _track?.Dispose();
+                foreach (var track in _track) {
+                    track.Dispose();
+                }
             }
             base.Dispose(disposing);
         }
@@ -141,8 +163,8 @@ namespace TrayPerfmon.Plugin.NetworkGraph
 
         PerformanceCounter[] _performanceCounter = [];
         PerformanceCounter _bandwidth;
-        Brush[] _heat = [];
-        Brush _track;
+        Brush[][] _heat = [];
+        Brush[] _track = [];
         Color _fill;
     }
 }

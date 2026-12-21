@@ -16,8 +16,8 @@ namespace TrayPerfmon.Plugin.GpuMemory
         public string InstanceName { get; set; }
         // Dark-editor palette (Dracula accents — higher contrast than One Dark).
         public string Low { get; set; } = "#50fa7b";
-        public string Middle { get; set; } = "#f1fa8c";
-        public string High { get; set; } = "#ff5555";
+        public string Middle { get; set; } = "#8be9fd";
+        public string High { get; set; } = "#fa50cf";
         public string Fill { get; set; } = "#08000000";
 
         protected override string BalloonTipText {

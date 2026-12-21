@@ -15,8 +15,11 @@ namespace TrayPerfmon.Plugin.DiskQueueMonitor
         public string DiskInstance { get; set; } = "_Total";
         // Dark-editor palette (Dracula accents — higher contrast than One Dark).
         public string Low { get; set; } = "#50fa7b";
-        public string Middle { get; set; } = "#f1fa8c";
-        public string High { get; set; } = "#ff5555";
+        public string Middle { get; set; } = "#8be9fd";
+        public string High { get; set; } = "#fa50cf";
+        public string WriteLow { get; set; } = "#ffb86c";
+        public string WriteMiddle { get; set; } = "#f1fa8c";
+        public string WriteHigh { get; set; } = "#6cb3ff";
         public string Fill { get; set; } = "#08000000";
 
         protected override string BalloonTipText {
@@ -50,14 +53,23 @@ namespace TrayPerfmon.Plugin.DiskQueueMonitor
                 new PerformanceCounter("PhysicalDisk", "Avg. Disk Read Queue Length", instance, true),
                 new PerformanceCounter("PhysicalDisk", "Avg. Disk Write Queue Length", instance, true),
             ];
-            foreach (var range in _range) {
-                range.Value.Dispose();
+            foreach (var series in _range) {
+                foreach (var range in series) {
+                    range.Value.Dispose();
+                }
             }
             var converter = new ColorConverter();
             _range = [
-                new(0f, new Pen((Color)converter.ConvertFrom(Low))),
-                new(1f, new Pen((Color)converter.ConvertFrom(Middle))),
-                new(3f, new Pen((Color)converter.ConvertFrom(High)))
+                [
+                    new(0f, new Pen((Color)converter.ConvertFrom(Low))),
+                    new(1f, new Pen((Color)converter.ConvertFrom(Middle))),
+                    new(3f, new Pen((Color)converter.ConvertFrom(High)))
+                ],
+                [
+                    new(0f, new Pen((Color)converter.ConvertFrom(WriteLow))),
+                    new(1f, new Pen((Color)converter.ConvertFrom(WriteMiddle))),
+                    new(3f, new Pen((Color)converter.ConvertFrom(WriteHigh)))
+                ]
             ];
             _fill = (Color)converter.ConvertFrom(Fill);
         }
@@ -91,7 +103,7 @@ namespace TrayPerfmon.Plugin.DiskQueueMonitor
                     graphics.DrawLine(Pens.Gray, start, one, start + count, one);
                 }
 
-                var pen = _range.Last(range => range.Key <= average).Value;
+                var pen = _range[rw].Last(range => range.Key <= average).Value;
                 var points = Enumerable.Range(start, count).Reverse().Zip(disp, (x, y) => new PointF(x, center + y * delta)).ToArray();
                 graphics.DrawLines(pen, points);
             }
@@ -102,8 +114,10 @@ namespace TrayPerfmon.Plugin.DiskQueueMonitor
                 foreach (var counter in _performanceCounter) {
                     counter.Dispose();
                 }
-                foreach (var range in _range) {
-                    range.Value.Dispose();
+                foreach (var series in _range) {
+                    foreach (var range in series) {
+                        range.Value.Dispose();
+                    }
                 }
             }
             base.Dispose(disposing);
@@ -112,7 +126,7 @@ namespace TrayPerfmon.Plugin.DiskQueueMonitor
         readonly Queue<float>[] _queue;
 
         PerformanceCounter[] _performanceCounter = [];
-        KeyValuePair<float, Pen>[] _range = [];
+        KeyValuePair<float, Pen>[][] _range = [];
         Color _fill;
     }
 }
