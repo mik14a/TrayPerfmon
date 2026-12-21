@@ -16,6 +16,7 @@
     <BuildDependency Project="Plugins/TrayPerfmon.Plugin.GpuMemory/TrayPerfmon.Plugin.GpuMemory.csproj" />
     <BuildDependency Project="Plugins/TrayPerfmon.Plugin.GpuUsage/TrayPerfmon.Plugin.GpuUsage.csproj" />
     <BuildDependency Project="Plugins/TrayPerfmon.Plugin.MemoryMeter/TrayPerfmon.Plugin.MemoryMeter.csproj" />
+    <BuildDependency Project="Plugins/TrayPerfmon.Plugin.NetworkGraph/TrayPerfmon.Plugin.NetworkGraph.csproj" />
     <BuildDependency Project="TrayPerfmon.Plugin/TrayPerfmon.Plugin.csproj" />
     <BuildDependency Project="TrayPerfmon/TrayPerfmon.csproj" />
     <Platform Project="x64" />
