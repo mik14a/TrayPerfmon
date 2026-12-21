@@ -13,6 +13,8 @@ namespace TrayPerfmon.Plugin.GpuUsage
     {
         /// <summary>Adapter key matching GPU Engine instances (e.g. luid_0x..._phys_0).</summary>
         public string AdapterInstance { get; set; }
+        /// <summary>DXGI adapter description.</summary>
+        public string GpuName { get; set; } = "GPU";
         /// <summary>Engine type suffix (e.g. 3D, Copy, Compute 0) — Task Manager style.</summary>
         public string EngineType { get; set; }
         // Dark-editor palette (Dracula accents — higher contrast than One Dark).
@@ -22,7 +24,6 @@ namespace TrayPerfmon.Plugin.GpuUsage
         public string Fill { get; set; } = "#08000000";
 
         protected override string BalloonTipText => $"{GpuName} [{EngineType}]: {Percent:0.0}%";
-        protected string GpuName { get; private set; } = "GPU";
         protected float Percent { get; private set; }
         protected override bool HasSettings => true;
 
