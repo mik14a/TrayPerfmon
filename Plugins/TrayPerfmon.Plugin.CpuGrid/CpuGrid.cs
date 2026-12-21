@@ -28,6 +28,7 @@ namespace TrayPerfmon.Plugin.CpuGrid
         protected float Value { get; private set; }
         protected float Max { get; private set; }
         protected int MaxIndex { get; private set; }
+        protected override bool HasSettings => true;
 
         const int Interval = 250;
         // EMA weight of the newest sample; grid does not scroll, so smoothing beats averaging.
