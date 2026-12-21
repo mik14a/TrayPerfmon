@@ -52,7 +52,17 @@ for %%F in (
 )
 
 if exist "%~dp0TrayPerfmon.7z" del /f /q "%~dp0TrayPerfmon.7z"
-7za a -t7z -m0=lzma -mx=9 -mfb=64 -md=32m -ms=on -mmt=%NUMBER_OF_PROCESSORS% "%~dp0TrayPerfmon.7z" "%STAGE%"
+
+set "ZIP="
+where 7za >nul 2>&1 && set "ZIP=7za"
+if not defined ZIP where 7z >nul 2>&1 && set "ZIP=7z"
+if not defined ZIP if exist "%ProgramFiles%\7-Zip\7z.exe" set "ZIP=%ProgramFiles%\7-Zip\7z.exe"
+if not defined ZIP (
+  echo 7za/7z was not found.
+  exit /b 1
+)
+
+"%ZIP%" a -t7z -m0=lzma -mx=9 -mfb=64 -md=32m -ms=on -mmt=%NUMBER_OF_PROCESSORS% "%~dp0TrayPerfmon.7z" "%STAGE%"
 if errorlevel 1 exit /b 1
 
 echo Created "%~dp0TrayPerfmon.msi"
