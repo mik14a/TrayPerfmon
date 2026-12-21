@@ -13,9 +13,9 @@ namespace TrayPerfmon.Plugin.NetworkGraph
         /// <summary>The PerformanceCounter instance name for the Network Interface category (NIC description).</summary>
         public string InstanceName { get; set; }
         // Dark-editor palette (Dracula accents — higher contrast than One Dark).
-        public string Low { get; set; } = "#50fa7b";
-        public string Middle { get; set; } = "#8be9fd";
-        public string High { get; set; } = "#fa50cf";
+        public string ReceiveLow { get; set; } = "#50fa7b";
+        public string ReceiveMiddle { get; set; } = "#8be9fd";
+        public string ReceiveHigh { get; set; } = "#fa50cf";
         public string SendLow { get; set; } = "#ffb86c";
         public string SendMiddle { get; set; } = "#f1fa8c";
         public string SendHigh { get; set; } = "#6cb3ff";
@@ -33,6 +33,8 @@ namespace TrayPerfmon.Plugin.NetworkGraph
         const int FramesPerSecond = 15;
         // EMA weight of the newest sample; the meter does not scroll, so smoothing beats raw rates.
         const float Alpha = 0.1f;
+        // Thin bands follow faster than the center, but not raw — raw Bytes/sec chatter too hard.
+        const float AlphaFlicker = 0.35f;
         // Log-scale floor: idle traffic still lights a sliver, never takes log of zero.
         const float ScaleFloor = 1024f; // 1 KiB/s
         // Used when Current Bandwidth is 0 (disconnected NIC, some virtual adapters).
@@ -63,13 +65,13 @@ namespace TrayPerfmon.Plugin.NetworkGraph
                 track.Dispose();
             }
             var converter = new ColorConverter();
-            var receiveLow = (Color)converter.ConvertFrom(Low);
+            var receiveLow = (Color)converter.ConvertFrom(ReceiveLow);
             var sendLow = (Color)converter.ConvertFrom(SendLow);
             _heat = [
                 [
                     new SolidBrush(receiveLow),
-                    new SolidBrush((Color)converter.ConvertFrom(Middle)),
-                    new SolidBrush((Color)converter.ConvertFrom(High))
+                    new SolidBrush((Color)converter.ConvertFrom(ReceiveMiddle)),
+                    new SolidBrush((Color)converter.ConvertFrom(ReceiveHigh))
                 ],
                 [
                     new SolidBrush(sendLow),
@@ -96,7 +98,14 @@ namespace TrayPerfmon.Plugin.NetworkGraph
 
             var size = IconSize;
             const int gap = 1;
-            var rowHeight = (size - gap) / 2;
+            // Each direction is 1:4:1 — flicker, current, flicker. Remainder pixels go to send.
+            var remain = size - gap;
+            var receiveHalf = remain / 2;
+            var sendHalf = remain - receiveHalf;
+            var receiveFlicker = Math.Max(1, receiveHalf / 6);
+            var sendFlicker = Math.Max(1, sendHalf / 6);
+            var receiveNow = receiveHalf - receiveFlicker * 2;
+            var sendNow = sendHalf - sendFlicker * 2;
             var bandwidthBits = _bandwidth.NextValue();
             var ceiling = bandwidthBits > 0f ? bandwidthBits / 8f : ScaleCeilingFallback;
             ceiling = Math.Max(ceiling, ScaleFloor * 2f);
@@ -105,10 +114,22 @@ namespace TrayPerfmon.Plugin.NetworkGraph
             var sendLevel = MeterLevel(_send, ceiling);
             _receiveMeter = _seeded ? _receiveMeter + Alpha * (receiveLevel - _receiveMeter) : receiveLevel;
             _sendMeter = _seeded ? _sendMeter + Alpha * (sendLevel - _sendMeter) : sendLevel;
+            _receiveFlicker = _seeded ? _receiveFlicker + AlphaFlicker * (receiveLevel - _receiveFlicker) : receiveLevel;
+            _sendFlicker = _seeded ? _sendFlicker + AlphaFlicker * (sendLevel - _sendFlicker) : sendLevel;
             _seeded = true;
 
-            DrawMeter(0, _receiveMeter, rowHeight, 0);
-            DrawMeter(rowHeight + gap, _sendMeter, size - (rowHeight + gap), 1);
+            var y = 0;
+            DrawMeter(y, _receiveFlicker, receiveFlicker, 0);
+            y += receiveFlicker;
+            DrawMeter(y, _receiveMeter, receiveNow, 0);
+            y += receiveNow;
+            DrawMeter(y, _receiveFlicker, receiveFlicker, 0);
+            y += receiveFlicker + gap;
+            DrawMeter(y, _sendFlicker, sendFlicker, 1);
+            y += sendFlicker;
+            DrawMeter(y, _sendMeter, sendNow, 1);
+            y += sendNow;
+            DrawMeter(y, _sendFlicker, sendFlicker, 1);
 
             void DrawMeter(int y, float level, int height, int series) {
                 var lit = (int)Math.Round(level * size);
@@ -159,6 +180,8 @@ namespace TrayPerfmon.Plugin.NetworkGraph
         float _send; // Cached values for balloon tip text; updated in Draw().
         float _receiveMeter;
         float _sendMeter;
+        float _receiveFlicker;
+        float _sendFlicker;
         bool _seeded;
 
         PerformanceCounter[] _performanceCounter = [];

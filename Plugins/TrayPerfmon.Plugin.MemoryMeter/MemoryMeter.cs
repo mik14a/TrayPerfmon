@@ -14,9 +14,9 @@ namespace TrayPerfmon.Plugin.MemoryMeter
     public class MemoryMeter : NotifyIconPlugin
     {
         // Dark-editor palette (Dracula accents — higher contrast than One Dark).
-        public string Low { get; set; } = "#50fa7b";
-        public string Middle { get; set; } = "#8be9fd";
-        public string High { get; set; } = "#fa50cf";
+        public string CommitLow { get; set; } = "#50fa7b";
+        public string CommitMiddle { get; set; } = "#8be9fd";
+        public string CommitHigh { get; set; } = "#fa50cf";
         public string UseLow { get; set; } = "#ffb86c";
         public string UseMiddle { get; set; } = "#f1fa8c";
         public string UseHigh { get; set; } = "#6cb3ff";
@@ -59,9 +59,9 @@ namespace TrayPerfmon.Plugin.MemoryMeter
             var converter = new ColorConverter();
             _range = [
                 [
-                    new(0.5f, new SolidBrush((Color)converter.ConvertFrom(Low))),
-                    new(0.75f, new SolidBrush((Color)converter.ConvertFrom(Middle))),
-                    new(1f, new SolidBrush((Color)converter.ConvertFrom(High)))
+                    new(0.5f, new SolidBrush((Color)converter.ConvertFrom(CommitLow))),
+                    new(0.75f, new SolidBrush((Color)converter.ConvertFrom(CommitMiddle))),
+                    new(1f, new SolidBrush((Color)converter.ConvertFrom(CommitHigh)))
                 ],
                 [
                     new(0.5f, new SolidBrush((Color)converter.ConvertFrom(UseLow))),

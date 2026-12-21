@@ -32,6 +32,8 @@ namespace TrayPerfmon.Plugin.CpuGrid
         const int Interval = 250;
         // EMA weight of the newest sample; grid does not scroll, so smoothing beats averaging.
         const float Alpha = 0.3f;
+        // Peak afterglow falls this many percent per tick (~2s from 100% to idle).
+        const float PeakFall = 12f;
         const int PaletteSteps = 20;
 
         public CpuGrid()
@@ -79,6 +81,7 @@ namespace TrayPerfmon.Plugin.CpuGrid
                     .ToArray())
                 .ToArray();
             _smoothed = new float[_cells.Count];
+            _peak = new float[_cells.Count];
             _seeded = false;
         }
 
@@ -95,6 +98,7 @@ namespace TrayPerfmon.Plugin.CpuGrid
                 var sample = Math.Clamp(sum / counters.Length, 0f, 100f);
                 value[i] = _seeded ? _smoothed[i] + Alpha * (sample - _smoothed[i]) : sample;
                 _smoothed[i] = value[i];
+                _peak[i] = _seeded ? Math.Max(value[i], _peak[i] - PeakFall) : value[i];
             }
             _seeded = true;
             Value = value.Average();
@@ -124,7 +128,7 @@ namespace TrayPerfmon.Plugin.CpuGrid
             for (var i = 0; i < count; ++i) {
                 var x = offsetX + i % columns * cellWidth;
                 var y = offsetY + i / columns * cellHeight;
-                var step = (int)Math.Round(value[i] / 100f * PaletteSteps);
+                var step = (int)Math.Round(_peak[i] / 100f * PaletteSteps);
                 graphics.FillRectangle(_brushes[step], x, y, cellWidth - gap, cellHeight - gap);
             }
         }
@@ -241,6 +245,7 @@ namespace TrayPerfmon.Plugin.CpuGrid
         PerformanceCounter[][] _performanceCounter = [];
         SolidBrush[] _brushes = [];
         float[] _smoothed = [];
+        float[] _peak = [];
         bool _seeded = false;
         Color _fill;
     }

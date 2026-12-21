@@ -14,9 +14,9 @@ namespace TrayPerfmon.Plugin.DiskQueueMonitor
         /// <summary>The PerformanceCounter instance name for the PhysicalDisk category (e.g. "_Total" or "0 C:").</summary>
         public string DiskInstance { get; set; } = "_Total";
         // Dark-editor palette (Dracula accents — higher contrast than One Dark).
-        public string Low { get; set; } = "#50fa7b";
-        public string Middle { get; set; } = "#8be9fd";
-        public string High { get; set; } = "#fa50cf";
+        public string ReadLow { get; set; } = "#50fa7b";
+        public string ReadMiddle { get; set; } = "#8be9fd";
+        public string ReadHigh { get; set; } = "#fa50cf";
         public string WriteLow { get; set; } = "#ffb86c";
         public string WriteMiddle { get; set; } = "#f1fa8c";
         public string WriteHigh { get; set; } = "#6cb3ff";
@@ -61,9 +61,9 @@ namespace TrayPerfmon.Plugin.DiskQueueMonitor
             var converter = new ColorConverter();
             _range = [
                 [
-                    new(0f, new Pen((Color)converter.ConvertFrom(Low))),
-                    new(1f, new Pen((Color)converter.ConvertFrom(Middle))),
-                    new(3f, new Pen((Color)converter.ConvertFrom(High)))
+                    new(0f, new Pen((Color)converter.ConvertFrom(ReadLow))),
+                    new(1f, new Pen((Color)converter.ConvertFrom(ReadMiddle))),
+                    new(3f, new Pen((Color)converter.ConvertFrom(ReadHigh)))
                 ],
                 [
                     new(0f, new Pen((Color)converter.ConvertFrom(WriteLow))),

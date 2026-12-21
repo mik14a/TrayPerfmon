@@ -29,7 +29,7 @@ namespace TrayPerfmon.Plugin
         public void Construct() {
             EnsureImage();
             Apply();
-            _notifyIcon.Text = GetType().Name;
+            _notifyIcon.Text = TipText;
             _notifyIcon.Visible = true;
             _notifyIcon.MouseClick += NotifyIconMouseClick;
             _timer.Start();
@@ -60,6 +60,19 @@ namespace TrayPerfmon.Plugin
                 previous?.Dispose();
             } finally {
                 DestroyIcon(handle);
+            }
+            var text = TipText;
+            if (_notifyIcon.Text != text) {
+                _notifyIcon.Text = text;
+            }
+        }
+
+        /// <summary>Hover text: balloon body when present, otherwise the plugin type name. NotifyIcon.Text max is 127.</summary>
+        string TipText {
+            get {
+                var text = string.IsNullOrWhiteSpace(BalloonTipText) ? GetType().Name : BalloonTipText;
+                const int maxTipLength = 127;
+                return text.Length <= maxTipLength ? text : text[..maxTipLength];
             }
         }
 

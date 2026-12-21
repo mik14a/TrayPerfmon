@@ -14,6 +14,8 @@ namespace TrayPerfmon.Plugin.GpuMemory
     {
         /// <summary>The PerformanceCounter instance name for the GPU Adapter Memory category (e.g. "luid_0x..._phys_0").</summary>
         public string InstanceName { get; set; }
+        /// <summary>DXGI adapter description.</summary>
+        public string GpuName { get; set; } = "GPU";
         // Dark-editor palette (Dracula accents — higher contrast than One Dark).
         public string Low { get; set; } = "#50fa7b";
         public string Middle { get; set; } = "#8be9fd";
@@ -43,6 +45,7 @@ namespace TrayPerfmon.Plugin.GpuMemory
             var adapters = GpuInfo.GetGpuAdapters();
             _gpu = InstanceName == null ? adapters.First() : adapters.FirstOrDefault(g => g.InstanceName == InstanceName) ?? adapters.First();
             InstanceName = _gpu.InstanceName;
+            GpuName = _gpu.Name;
             foreach (var counter in _performanceCounter) {
                 counter.Dispose();
             }

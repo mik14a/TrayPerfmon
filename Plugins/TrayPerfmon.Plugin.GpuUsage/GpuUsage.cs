@@ -126,7 +126,12 @@ namespace TrayPerfmon.Plugin.GpuUsage
             }
 
             var brush = BrushFor(display);
-            var angleDeg = StartAngle + SweepDegrees * (display / 100f);
+            var sweep = SweepDegrees * (display / 100f);
+            if (0f < sweep) {
+                using var heatPen = new Pen(brush.Color, 1.25f);
+                graphics.DrawArc(heatPen, bounds, StartAngle, sweep);
+            }
+            var angleDeg = StartAngle + sweep;
             var angleRad = angleDeg * MathF.PI / 180f;
             var tipX = cx + radius * 0.88f * MathF.Cos(angleRad);
             var tipY = cy + radius * 0.88f * MathF.Sin(angleRad);
