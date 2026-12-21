@@ -27,5 +27,34 @@ if errorlevel 1 exit /b 1
 copy /y "%~dp0bin\Release\TrayPerfmon.msi" "%~dp0TrayPerfmon.msi" >nul
 if errorlevel 1 exit /b 1
 
+set "SRC=%~dp0bin\Release\net10.0-windows"
+set "STAGE=%~dp0bin\Release\portable\TrayPerfmon"
+if exist "%~dp0bin\Release\portable" rmdir /s /q "%~dp0bin\Release\portable"
+mkdir "%STAGE%"
+if errorlevel 1 exit /b 1
+
+for %%F in (
+  TrayPerfmon.exe
+  TrayPerfmon.dll
+  TrayPerfmon.deps.json
+  TrayPerfmon.runtimeconfig.json
+  TrayPerfmon.Plugin.dll
+  TrayPerfmon.Plugin.CpuGraph.dll
+  TrayPerfmon.Plugin.CpuGrid.dll
+  TrayPerfmon.Plugin.DiskQueueMonitor.dll
+  TrayPerfmon.Plugin.MemoryMeter.dll
+  TrayPerfmon.Plugin.NetworkGraph.dll
+  TrayPerfmon.Plugin.GpuMemory.dll
+  TrayPerfmon.Plugin.GpuUsage.dll
+) do (
+  copy /y "%SRC%\%%F" "%STAGE%\" >nul
+  if errorlevel 1 exit /b 1
+)
+
+if exist "%~dp0TrayPerfmon.7z" del /f /q "%~dp0TrayPerfmon.7z"
+7za a -t7z -m0=lzma -mx=9 -mfb=64 -md=32m -ms=on -mmt=%NUMBER_OF_PROCESSORS% "%~dp0TrayPerfmon.7z" "%STAGE%"
+if errorlevel 1 exit /b 1
+
 echo Created "%~dp0TrayPerfmon.msi"
+echo Created "%~dp0TrayPerfmon.7z"
 exit /b 0

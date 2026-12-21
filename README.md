@@ -4,9 +4,11 @@ Windows のシステムパフォーマンスを、タスクトレイのアイコ
 
 ## ダウンロード
 
-最新のインストーラーは [GitHub Releases](https://github.com/mik14a/TrayPerfmon/releases) にあります。
+最新版は [GitHub Releases](https://github.com/mik14a/TrayPerfmon/releases) にあります。
 
-- 現行: [v0.1.0](https://github.com/mik14a/TrayPerfmon/releases/tag/v0.1.0) の `TrayPerfmon.msi`
+- インストーラー: `TrayPerfmon.msi`
+- ポータブル版: `TrayPerfmon.7z`（展開して `TrayPerfmon.exe` を起動）
+- 現行タグ: [v0.1.0](https://github.com/mik14a/TrayPerfmon/releases/tag/v0.1.0)
 
 ## 必要条件
 
@@ -94,6 +96,7 @@ GPU エンジン使用率を表示します。
 - Visual Studio 2026（MSBuild）
 - WiX Toolset v3.11 以降
 - .NET 10 SDK
+- 7za（PATH 上）
 
 ```console
 git clone --recursive https://github.com/mik14a/TrayPerfmon.git
@@ -101,7 +104,7 @@ cd TrayPerfmon
 build.bat
 ```
 
-`build.bat` は Release ビルドのあと、リポジトリ直下に `TrayPerfmon.msi` を作ります。
+`build.bat` は Release ビルドのあと、リポジトリ直下に `TrayPerfmon.msi` とポータブル版の `TrayPerfmon.7z` を作ります。
 
 ## ライセンス
 

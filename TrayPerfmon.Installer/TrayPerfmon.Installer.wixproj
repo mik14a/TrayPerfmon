@@ -10,6 +10,7 @@
     <SchemaVersion>2.0</SchemaVersion>
     <OutputName>TrayPerfmon</OutputName>
     <OutputType>Package</OutputType>
+    <SuppressIces>ICE57;ICE61</SuppressIces>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x64' Or '$(Configuration)|$(Platform)' == 'Debug|Any CPU' Or '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <OutputPath>$(SolutionDir)bin\$(Configuration)</OutputPath>

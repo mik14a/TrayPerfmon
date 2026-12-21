@@ -2,10 +2,12 @@
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Product Id="*" Name="TrayPerfmon" Language="1033" Version="0.1.0.0" Manufacturer="mik14a" UpgradeCode="3c6c4a63-937a-4a9a-9f0c-6eb7e1e9a027">
     <Package InstallerVersion="200" Compressed="yes" InstallScope="perMachine" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of TrayPerfmon is already installed." />
     <Media Id ="1" Cabinet='TrayPerfmon.cab' EmbedCab='yes'></Media>
 
     <Feature Id="ProductFeature" Title="TrayPerfmon" Level="1">
       <ComponentGroupRef Id="ProductComponents" />
+      <ComponentRef Id="StartMenuShortcut" />
     </Feature>
   </Product>
 
@@ -20,6 +22,9 @@
       <Directory Id="$(var.PlatformProgramFilesFolder)">
         <Directory Id="INSTALLFOLDER" Name="TrayPerfmon" />
       </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="ApplicationProgramsFolder" Name="TrayPerfmon" />
+      </Directory>
     </Directory>
   </Fragment>
 
@@ -27,6 +32,15 @@
     <ComponentGroup Id="ProductComponents" Directory="INSTALLFOLDER">
       <Component Id="TrayPerfmon">
         <File Id='TrayPerfmon' Name='TrayPerfmon.exe' Source='$(var.SolutionDir)bin\$(var.Configuration)\net10.0-windows\TrayPerfmon.exe' KeyPath='yes'/>
+      </Component>
+      <Component Id="TrayPerfmon.Dll">
+        <File Id='TrayPerfmon.Dll' Name='TrayPerfmon.dll' Source='$(var.SolutionDir)bin\$(var.Configuration)\net10.0-windows\TrayPerfmon.dll' KeyPath='yes'/>
+      </Component>
+      <Component Id="TrayPerfmon.Deps">
+        <File Id='TrayPerfmon.Deps' Name='TrayPerfmon.deps.json' Source='$(var.SolutionDir)bin\$(var.Configuration)\net10.0-windows\TrayPerfmon.deps.json' KeyPath='yes'/>
+      </Component>
+      <Component Id="TrayPerfmon.RuntimeConfig">
+        <File Id='TrayPerfmon.RuntimeConfig' Name='TrayPerfmon.runtimeconfig.json' Source='$(var.SolutionDir)bin\$(var.Configuration)\net10.0-windows\TrayPerfmon.runtimeconfig.json' KeyPath='yes'/>
       </Component>
       <Component Id="TrayPerfmon.Plugin">
         <File Id='TrayPerfmon.Plugin' Name='TrayPerfmon.Plugin.dll' Source='$(var.SolutionDir)bin\$(var.Configuration)\net10.0-windows\TrayPerfmon.Plugin.dll' KeyPath='yes'/>
@@ -55,5 +69,15 @@
       </Component>
 
     </ComponentGroup>
+  </Fragment>
+
+  <Fragment>
+    <DirectoryRef Id="ApplicationProgramsFolder">
+      <Component Id="StartMenuShortcut">
+        <Shortcut Id="StartMenuShortcut" Name="TrayPerfmon" Target="[!TrayPerfmon]" WorkingDirectory="INSTALLFOLDER" />
+        <RemoveFolder Id="ApplicationProgramsFolder" On="uninstall" />
+        <RegistryValue Root="HKMU" Key="Software\mik14a\TrayPerfmon" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
   </Fragment>
 </Wix>

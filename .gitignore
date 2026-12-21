@@ -415,6 +415,7 @@ $RECYCLE.BIN/
 *.msix
 *.msm
 *.msp
+*.7z
 
 # Windows shortcuts
 *.lnk
