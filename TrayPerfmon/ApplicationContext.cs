@@ -81,9 +81,19 @@ namespace TrayPerfmon
                 _ = Directory.CreateDirectory(Repository);
             }
 
+            var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             foreach (var plugin in _plugins) {
                 var name = plugin.GetType().GetCustomAttribute<PluginAttribute>().Name;
-                var path = Path.Combine(Repository, name + ".xml");
+                counts[name] = counts.TryGetValue(name, out var count) ? count + 1 : 1;
+            }
+
+            var indices = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (var plugin in _plugins) {
+                var name = plugin.GetType().GetCustomAttribute<PluginAttribute>().Name;
+                var index = indices.TryGetValue(name, out var current) ? current : 0;
+                indices[name] = index + 1;
+                var fileName = counts[name] == 1 ? name + ".xml" : name + "." + index + ".xml";
+                var path = Path.Combine(Repository, fileName);
                 var serializer = new XmlSerializer(plugin.GetType());
                 using FileStream stream = new(path, FileMode.Create, FileAccess.Write, FileShare.Write);
                 serializer.Serialize(stream, plugin);
