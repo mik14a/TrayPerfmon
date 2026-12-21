@@ -1,16 +1,14 @@
 using System;
-using System.Collections.Generic;
 using System.ComponentModel.Plugin;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Text.Humanize;
 
 namespace TrayPerfmon.Plugin.NetworkGraph
 {
-    [Plugin("NetworkGraph", "Network send / receive rate")]
-    public partial class NetworkGraph : NotifyIconPlugin
+    [Plugin("NetworkMeter", "Network send / receive rate")]
+    public partial class NetworkMeter : NotifyIconPlugin
     {
         /// <summary>The PerformanceCounter instance name for the Network Interface category (NIC description).</summary>
         public string InstanceName { get; set; }
@@ -30,19 +28,15 @@ namespace TrayPerfmon.Plugin.NetworkGraph
         protected override bool HasSettings => true;
 
         const int FramesPerSecond = 15;
-        const int Samples = FramesPerSecond * 2;
-        // Auto-scale floor: idle traffic still draws a visible line, never divides by zero.
+        // EMA weight of the newest sample; the meter does not scroll, so smoothing beats raw rates.
+        const float Alpha = 0.1f;
+        // Log-scale floor: idle traffic still lights a sliver, never takes log of zero.
         const float ScaleFloor = 1024f; // 1 KiB/s
+        // Used when Current Bandwidth is 0 (disconnected NIC, some virtual adapters).
+        const float ScaleCeilingFallback = 100f * 1024f * 1024f; // 100 MiB/s
 
-        public NetworkGraph()
+        public NetworkMeter()
             : base(1000 / FramesPerSecond) {
-            _queue = new Queue<float>[2];
-            for (var rw = 0; rw < 2; ++rw) {
-                _queue[rw] = new Queue<float>();
-                for (var i = 0; i < Samples; ++i) {
-                    _queue[rw].Enqueue(0f);
-                }
-            }
         }
 
         protected override void ApplySettings() {
@@ -51,20 +45,26 @@ namespace TrayPerfmon.Plugin.NetworkGraph
             foreach (var counter in _performanceCounter) {
                 counter.Dispose();
             }
+            _bandwidth?.Dispose();
             _performanceCounter = [
                 new PerformanceCounter("Network Interface", "Bytes Received/sec", instance, true),
                 new PerformanceCounter("Network Interface", "Bytes Sent/sec", instance, true),
             ];
-            foreach (var range in _range) {
-                range.Value.Dispose();
+            _bandwidth = new PerformanceCounter("Network Interface", "Current Bandwidth", instance, true);
+            foreach (var brush in _heat) {
+                brush.Dispose();
             }
+            _track?.Dispose();
             var converter = new ColorConverter();
-            _range = [
-                new(0f, new Pen((Color)converter.ConvertFrom(Low))),
-                new(1f, new Pen((Color)converter.ConvertFrom(Middle))),
-                new(3f, new Pen((Color)converter.ConvertFrom(High)))
+            var low = (Color)converter.ConvertFrom(Low);
+            _heat = [
+                new SolidBrush(low),
+                new SolidBrush((Color)converter.ConvertFrom(Middle)),
+                new SolidBrush((Color)converter.ConvertFrom(High))
             ];
+            _track = new SolidBrush(Color.FromArgb(low.A, low.R * 3 / 10, low.G * 3 / 10, low.B * 3 / 10));
             _fill = (Color)converter.ConvertFrom(Fill);
+            _seeded = false;
         }
 
         protected override void Clear(Graphics graphics) {
@@ -73,31 +73,41 @@ namespace TrayPerfmon.Plugin.NetworkGraph
 
         protected override void Draw(Graphics graphics) {
             var value = _performanceCounter.Select(counter => counter.NextValue()).ToArray();
-            for (var rw = 0; rw < 2; ++rw) {
-                _queue[rw].Enqueue(value[rw]);
-                while (Samples < _queue[rw].Count) {
-                    _ = _queue[rw].Dequeue();
-                }
-            }
             _receive = value[0];
             _send = value[1];
 
-            graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            var bounds = graphics.VisibleClipBounds;
-            var start = (int)bounds.X;
-            var count = (int)bounds.Width;
-            // Auto-scale to the busiest recent sample so bursts stay readable.
-            var limit = Math.Max(ScaleFloor, _queue[0].Concat(_queue[1]).Max());
-            var center = bounds.Height / 2f;
-            for (var rw = 0; rw < 2; ++rw) {
-                var average = _queue[rw].Average();
-                var delta = rw == 0 ? -center : center;
-                var draw = _queue[rw].Reverse().Take(count).Select(q => q / limit);
-                var disp = draw.Select(q => float.IsNaN(q) ? 0f : Math.Min(1f, q));
+            var size = IconSize;
+            const int gap = 1;
+            var rowHeight = (size - gap) / 2;
+            var bandwidthBits = _bandwidth.NextValue();
+            var ceiling = bandwidthBits > 0f ? bandwidthBits / 8f : ScaleCeilingFallback;
+            ceiling = Math.Max(ceiling, ScaleFloor * 2f);
 
-                var pen = _range.Last(range => range.Key <= average).Value;
-                var points = Enumerable.Range(start, count).Reverse().Zip(disp, (x, y) => new PointF(x, center + y * delta)).ToArray();
-                graphics.DrawLines(pen, points);
+            var receiveLevel = MeterLevel(_receive, ceiling);
+            var sendLevel = MeterLevel(_send, ceiling);
+            _receiveMeter = _seeded ? _receiveMeter + Alpha * (receiveLevel - _receiveMeter) : receiveLevel;
+            _sendMeter = _seeded ? _sendMeter + Alpha * (sendLevel - _sendMeter) : sendLevel;
+            _seeded = true;
+
+            DrawMeter(0, _receiveMeter, rowHeight);
+            DrawMeter(rowHeight + gap, _sendMeter, size - (rowHeight + gap));
+
+            void DrawMeter(int y, float level, int height) {
+                var lit = (int)Math.Round(level * size);
+                var brush = level <= 0.5f ? _heat[0] : level <= 0.75f ? _heat[1] : _heat[2];
+                graphics.FillRectangle(_track, 0, y, size, height);
+                if (0 < lit) {
+                    graphics.FillRectangle(brush, 0, y, lit, height);
+                }
+            }
+
+            static float MeterLevel(float bytesPerSecond, float ceiling) {
+                if (bytesPerSecond <= 0f) {
+                    return 0f;
+                }
+                var sample = Math.Max(bytesPerSecond, ScaleFloor);
+                var t = (float)((Math.Log10(sample) - Math.Log10(ScaleFloor)) / (Math.Log10(ceiling) - Math.Log10(ScaleFloor)));
+                return Math.Clamp(t, 0f, 1f);
             }
         }
 
@@ -106,9 +116,11 @@ namespace TrayPerfmon.Plugin.NetworkGraph
                 foreach (var counter in _performanceCounter) {
                     counter.Dispose();
                 }
-                foreach (var range in _range) {
-                    range.Value.Dispose();
+                _bandwidth?.Dispose();
+                foreach (var brush in _heat) {
+                    brush.Dispose();
                 }
+                _track?.Dispose();
             }
             base.Dispose(disposing);
         }
@@ -121,13 +133,16 @@ namespace TrayPerfmon.Plugin.NetworkGraph
             }
         }
 
-        readonly Queue<float>[] _queue;
-
         float _receive;
         float _send; // Cached values for balloon tip text; updated in Draw().
+        float _receiveMeter;
+        float _sendMeter;
+        bool _seeded;
 
         PerformanceCounter[] _performanceCounter = [];
-        KeyValuePair<float, Pen>[] _range = [];
+        PerformanceCounter _bandwidth;
+        Brush[] _heat = [];
+        Brush _track;
         Color _fill;
     }
 }

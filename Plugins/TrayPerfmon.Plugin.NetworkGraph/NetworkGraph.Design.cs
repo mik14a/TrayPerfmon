@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 namespace TrayPerfmon.Plugin.NetworkGraph
 {
-    public partial class NetworkGraph
+    public partial class NetworkMeter
     {
         protected override void ShowSettings() {
             string[] instances;
@@ -17,7 +17,7 @@ namespace TrayPerfmon.Plugin.NetworkGraph
             }
 
             using var dialog = new Form {
-                Text = "NetworkGraph - Select Interface",
+                Text = "NetworkMeter - Select Interface",
                 ClientSize = new Size(320, 130),
                 StartPosition = FormStartPosition.CenterScreen,
                 FormBorderStyle = FormBorderStyle.FixedDialog,
